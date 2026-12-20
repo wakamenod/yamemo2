@@ -48,6 +48,7 @@ class _BackupScreenState extends State<BackupScreen> {
 
   Future<void> _exportBackup(BuildContext shareContext) async {
     setState(() => _isLoading = true);
+    File? tempFile;
     try {
       final data = await _memoService.exportBackup();
       final jsonString = const JsonEncoder.withIndent('  ').convert(data);
@@ -58,29 +59,53 @@ class _BackupScreenState extends State<BackupScreen> {
         '-',
       );
       final filePath = '${tempDir.path}/yamemo_backup_$timestamp.json';
-      final file = File(filePath);
-      await file.writeAsString(jsonString);
+      tempFile = File(filePath);
+      await tempFile.writeAsString(jsonString);
 
       if (!shareContext.mounted) return;
-      await Share.shareXFiles(
+      final result = await Share.shareXFiles(
         [XFile(filePath)],
         subject: 'YAMemo Backup',
         sharePositionOrigin: _getSharePositionOrigin(shareContext),
       );
 
-      // 一時ファイルを削除
-      if (await file.exists()) {
-        await file.delete();
-      }
-
-      _notify('Backup completed.'.i18n);
+      _notifyExportResult(result.status);
     } catch (e) {
       LOG.info('Error exporting backup: $e');
       _notify('${'Unexpected Error.'.i18n}\n$e', isError: true);
     } finally {
+      await _deleteTempFile(tempFile);
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  /// 保存できたと誤解してアプリを消すとメモを失うので、
+  /// 共有先へ渡ったと分かるときだけ完了と伝える。
+  void _notifyExportResult(ShareResultStatus status) {
+    switch (status) {
+      case ShareResultStatus.success:
+        _notify('Backup completed.'.i18n);
+      case ShareResultStatus.dismissed:
+        _notify('Backup cancelled. It was not saved.'.i18n, isError: true);
+      case ShareResultStatus.unavailable:
+        _notify(
+          'Could not confirm whether the backup was saved. Please check the destination.'
+              .i18n,
+        );
+    }
+  }
+
+  /// 後始末の失敗で、すでに出した共有結果の表示を上書きしない。
+  Future<void> _deleteTempFile(File? file) async {
+    if (file == null) return;
+    try {
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (e) {
+      LOG.info('Error deleting temporary backup file: $e');
     }
   }
 
