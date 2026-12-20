@@ -45,6 +45,15 @@ extension Localization on String {
         "ja-JP": "現在のデータは全て上書きされます。本当に復元しますか？",
       } +
       {"en-US": "Backup completed.", "ja-JP": "バックアップが完了しました。"} +
+      {
+        "en-US": "Backup cancelled. It was not saved.",
+        "ja-JP": "バックアップをキャンセルしました。保存されていません。",
+      } +
+      {
+        "en-US":
+            "Could not confirm whether the backup was saved. Please check the destination.",
+        "ja-JP": "バックアップが保存されたか確認できませんでした。保存先を確認してください。",
+      } +
       {"en-US": "Restore completed.", "ja-JP": "復元が完了しました。"} +
       {"en-US": "Restore cancelled.", "ja-JP": "復元がキャンセルされました。"} +
       {
